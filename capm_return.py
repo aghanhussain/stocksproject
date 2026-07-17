@@ -5,6 +5,61 @@ import capm_functions
 import yfinance as yf
 import datetime
 import pandas_datareader.data  as web 
+import plotly.express as px
+import numpy as np
+import pandas as pd
+
+# functions to plot interactive plotly charts
+def interactive_plot(df):
+    fig = px.line()
+    for i in df.columns[1:]:
+        fig.add_scatter(x=df['Date'], y=df[i], name=i)
+    fig.update_layout(
+        width=450,
+        margin=dict(l=20, r=20, t=50, b=20),
+        legend=dict(
+                    orientation="h",
+                    yanchor="bottom",
+                    y=1.02,
+                    xanchor="right",
+                    x=1))
+
+    return fig
+
+
+# function to normalize the closing prices based on initial price
+def normalize(df2):
+    df = df2.copy()
+    for i in df.columns[1:]:
+        df[i] = df[i] / df[i][0]
+    return df
+# function to calculate the daily return
+def daily_return(df):
+    df_daily_return = df.copy()
+    for i in df_daily_return.columns[1:]:
+        df_daily_return[i] = df_daily_return[i].pct_change()
+        
+    df_daily_return.dropna(inplace=True)
+    return df_daily_return
+
+# same method but different 
+def daily_return2(df):
+    df_daily_return = df.copy()
+    for i in df_daily_return.columns[1:]:
+        for j in range(1, len(df)):
+            df_daily_return[i][j] = ((df[i][j] - df[i][j-1]) / df[i][j-1])*100
+    df_daily_return.dropna(inplace=True)
+    
+    return df_daily_return
+
+# function to calculate the beta
+def calculate_beta(stocks_daily_return_df,stocks):
+    rm  =stocks_daily_return_df['sp500'].mean()*252
+    b,a = np.polyfit(stocks_daily_return_df['sp500'], stocks_daily_return_df[stocks],1)
+    return b,a
+
+
+
 
 
 st.set_page_config(page_title="CAPM Return", 
@@ -75,24 +130,24 @@ with col2:
 col1,col2 = st.columns([1,1])
 with col1:
     st.markdown("### Closing Price of All Stocks")
-    st.plotly_chart(capm_functions.interactive_plot(df),use_container_width=True)
+    st.plotly_chart(interactive_plot(df),use_container_width=True)
     
 with col2:
     st.markdown("### NormalizedClosing Price of All Stocks")
-    normalized_df = capm_functions.normalize(df)
-    st.plotly_chart(capm_functions.interactive_plot(normalized_df),use_container_width=True)
+    normalized_df = normalize(df)
+    st.plotly_chart(interactive_plot(normalized_df),use_container_width=True)
 
-stocks_daily_return_df = capm_functions.daily_return(df)
-normalized_stocks_daily_return_df = capm_functions.daily_return(normalized_df)
+stocks_daily_return_df = daily_return(df)
+normalized_stocks_daily_return_df = daily_return(normalized_df)
 
 col1,col2 = st.columns([1,1])
 with col1:
     st.markdown("### Daily Return of All Stocks")
-    st.plotly_chart(capm_functions.interactive_plot(stocks_daily_return_df),use_container_width=True)
+    st.plotly_chart(interactive_plot(stocks_daily_return_df),use_container_width=True)
     
 with col2:
     st.markdown("### Normalized Daily Return of All Stocks")
-    st.plotly_chart(capm_functions.interactive_plot(normalized_stocks_daily_return_df),use_container_width=True)
+    st.plotly_chart(interactive_plot(normalized_stocks_daily_return_df),use_container_width=True)
 beta = {}
 alpha = {}
    
